@@ -25,6 +25,13 @@ body {
     transition: background-color 0.3s;
 }
 
+/* React mounts the app inside #root, so the layout's `height: 100%`
+   needs an explicitly sized parent to resolve against. Without this,
+   neither the builder nor the preview panel scrolls. */
+#root {
+    height: 100%;
+}
+
 .app-layout {
     display: flex;
     height: 100%;

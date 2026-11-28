@@ -131,3 +131,6 @@ dist
 
 # Vite output
 dist-ssr/
+
+# Smoke-test screenshots
+verify-*.png
