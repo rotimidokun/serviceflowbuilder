@@ -55,3 +55,6 @@ export interface CalendarData {
 
 /** Which panel is visible on mobile. */
 export type MobileTab = 'builder' | 'preview';
+
+/** Which mode the builder sidebar is in: hand-editing or AI chat. */
+export type SidebarMode = 'builder' | 'ai';

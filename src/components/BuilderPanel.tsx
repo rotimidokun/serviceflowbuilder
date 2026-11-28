@@ -1,4 +1,5 @@
-import type { ExportHistory, FlowItem, ServiceFlow } from '../types';
+import type { ReactNode } from 'react';
+import type { ExportHistory, FlowItem, ServiceFlow, SidebarMode } from '../types';
 import { templates } from '../data/templates';
 import { ItemCard } from './ItemCard';
 import { CalendarReference } from './CalendarReference';
@@ -7,6 +8,11 @@ import { ExportHistoryList } from './ExportHistory';
 interface BuilderPanelProps {
   /** Hides the panel on mobile when the Preview tab is active. */
   hidden?: boolean;
+  /** Hand-editing form vs the AI chat. */
+  mode: SidebarMode;
+  onModeChange: (mode: SidebarMode) => void;
+  /** Rendered in the scroll area while in AI mode. */
+  aiPanel: ReactNode;
   flow: ServiceFlow;
   history: ExportHistory;
   onPatch: (patch: Partial<ServiceFlow>) => void;
@@ -25,6 +31,9 @@ interface BuilderPanelProps {
  */
 export function BuilderPanel({
   hidden = false,
+  mode,
+  onModeChange,
+  aiPanel,
   flow,
   history,
   onPatch,
@@ -49,6 +58,30 @@ export function BuilderPanel({
         </div>
       </header>
 
+      <div className="mode-toggle" role="tablist" aria-label="Editing mode">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'builder'}
+          className={mode === 'builder' ? 'active' : ''}
+          onClick={() => onModeChange('builder')}
+        >
+          ✏️ Edit
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'ai'}
+          className={mode === 'ai' ? 'active' : ''}
+          onClick={() => onModeChange('ai')}
+        >
+          ✨ Ask AI
+        </button>
+      </div>
+
+      {mode === 'ai' ? (
+        <div className="scroll-area">{aiPanel}</div>
+      ) : (
       <form id="builder-form" className="scroll-area" onSubmit={(e) => e.preventDefault()}>
         <section className="form-section">
           <h3>General Info</h3>
@@ -145,6 +178,7 @@ export function BuilderPanel({
           </div>
         </section>
       </form>
+      )}
     </aside>
   );
 }

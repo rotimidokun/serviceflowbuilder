@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "smoke": "node scripts-smoke.mjs",
+    "test:ai": "node scripts-ai-test.mjs",
     "test": "npm run typecheck"
   },
   "keywords": [],

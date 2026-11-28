@@ -447,5 +447,239 @@ td {
     .scroll-area {
         padding: 1rem;
     }
+
+    .proposal-banner {
+        flex-wrap: wrap;
+    }
+}
+
+/* ===== Phase 2: AI flow editing ===== */
+
+/* Sidebar mode toggle: hand-editing vs AI chat */
+.mode-toggle {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-panel);
+}
+
+.mode-toggle button {
+    flex: 1;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-app);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.mode-toggle button:hover {
+    border-color: var(--primary);
+    color: var(--text-main);
+}
+
+.mode-toggle button.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+}
+
+/* AI chat panel */
+.ai-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-height: 100%;
+}
+
+.ai-intro h3 {
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 0.4rem;
+}
+
+.ai-intro p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+
+.ai-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.ai-empty-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+}
+
+.ai-suggestions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.ai-chip {
+    text-align: left;
+    padding: 0.6rem 0.75rem;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    background: var(--bg-app);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.ai-chip:hover:not(:disabled) {
+    border-color: var(--primary);
+    border-style: solid;
+    background: #eef2ff;
+}
+
+.ai-chip:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.ai-turn {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.7rem 0.85rem;
+    background: var(--bg-panel);
+}
+
+.ai-turn-user {
+    background: #eef2ff;
+    border-color: #c7d2fe;
+}
+
+.ai-turn-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 0.3rem;
+}
+
+.ai-turn-body {
+    font-size: 0.85rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.ai-thinking {
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+.ai-error {
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+    border-radius: 10px;
+    padding: 0.7rem 0.85rem;
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.ai-proposal-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid #c7d2fe;
+    background: #eef2ff;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.ai-proposal-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+.ai-composer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.ai-input {
+    width: 100%;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.ai-input:focus {
+    border-color: var(--primary);
+}
+
+.ai-composer .btn {
+    align-self: flex-end;
+}
+
+.ai-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+/* Banner shown above the preview while an AI proposal is pending */
+.proposal-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 0.7rem 1rem;
+    margin-bottom: 1rem;
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    border-radius: 10px;
+}
+
+.proposal-banner-text {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #3730a3;
+}
+
+.proposal-banner-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
 }
 

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { ExportHistory, FlowItem, MobileTab, ServiceFlow } from './types';
-import { cloneTemplate, DEFAULT_TEMPLATE_KEY, getTemplate } from './data/templates';
+import type { ExportHistory, FlowItem, MobileTab, ServiceFlow, SidebarMode } from './types';
+import { cloneTemplate, DEFAULT_TEMPLATE_KEY } from './data/templates';
 import { loadFlow, loadHistory, saveFlow, saveToHistory } from './lib/storage';
 import { BuilderPanel } from './components/BuilderPanel';
 import { PreviewPanel } from './components/PreviewPanel';
+import { AiChatPanel } from './components/AiChatPanel';
 
 function createInitialFlow(): ServiceFlow {
   const saved = loadFlow();
@@ -19,6 +20,9 @@ export default function App() {
   const [history, setHistory] = useState<ExportHistory>(loadHistory);
   const [mobileTab, setMobileTab] = useState<MobileTab>('builder');
   const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 768);
+  const [mode, setMode] = useState<SidebarMode>('builder');
+  /** Staged AI result. Rendered in the preview until applied or discarded. */
+  const [proposal, setProposal] = useState<ServiceFlow | null>(null);
 
   // Persist on every change, matching the original app's behaviour.
   useEffect(() => {
@@ -85,6 +89,22 @@ export default function App() {
     window.print();
   }, [flow]);
 
+  const handleModeChange = useCallback((next: SidebarMode) => {
+    setMode(next);
+    // Leaving AI mode abandons any staged proposal rather than leaving it
+    // on screen while the user hand-edits a different flow.
+    if (next === 'builder') setProposal(null);
+  }, []);
+
+  const handleApplyProposal = useCallback(() => {
+    setProposal((staged) => {
+      if (staged) setFlow(staged);
+      return null;
+    });
+  }, []);
+
+  const handleDiscardProposal = useCallback(() => setProposal(null), []);
+
   const handleLoadHistory = useCallback((title: string) => {
     const confirmed = window.confirm(
       `Load saved state for "${title}"? This will overwrite your current progress.`,
@@ -103,6 +123,17 @@ export default function App() {
     <div className="app-layout">
       <BuilderPanel
         hidden={builderHidden}
+        mode={mode}
+        onModeChange={handleModeChange}
+        aiPanel={
+          <AiChatPanel
+            flow={flow}
+            proposal={proposal}
+            onPropose={setProposal}
+            onApply={handleApplyProposal}
+            onDiscard={handleDiscardProposal}
+          />
+        }
         flow={flow}
         history={history}
         onPatch={patchFlow}
@@ -115,7 +146,13 @@ export default function App() {
         onLoadHistory={handleLoadHistory}
       />
 
-      <PreviewPanel hidden={previewHidden} flow={flow} />
+      <PreviewPanel
+        hidden={previewHidden}
+        flow={flow}
+        proposal={proposal}
+        onApply={handleApplyProposal}
+        onDiscard={handleDiscardProposal}
+      />
 
       <div className="mobile-tab-bar">
         <button
@@ -136,6 +173,3 @@ export default function App() {
     </div>
   );
 }
-
-// Re-exported so consumers can reach the active template without a deep import.
-export { getTemplate };

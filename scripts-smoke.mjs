@@ -50,6 +50,43 @@ await page.reload({ waitUntil: 'networkidle' });
 checks.titleAfterReload = (await page.locator('#input-title').inputValue()).trim();
 checks.persisted = checks.titleAfterReload === 'TEST SERVICE FLOW';
 
+// --- AI mode round trip: ask, review the proposal, apply it ---
+try {
+  await page.locator('.mode-toggle button', { hasText: 'Ask AI' }).click();
+  await page.waitForTimeout(250);
+  checks.aiPanelVisible = await page.locator('.ai-panel').isVisible();
+  checks.builderFormHidden = !(await page.locator('#builder-form').isVisible());
+  checks.suggestionsVisible = (await page.locator('.ai-chip').count()) > 0;
+
+  await page.fill(
+    '.ai-input',
+    'Add a 10 minute announcement after the offering and give it to PJ.',
+  );
+  await page.click('.ai-composer button[type="submit"]');
+
+  // The proposal renders in the preview before anything is committed.
+  await page.waitForSelector('.proposal-banner', { timeout: 60000 });
+  checks.proposalBannerShown = true;
+  checks.proposedPreviewHasNewRow =
+    (await page.locator('#preview-body tr').count()) === before + 1;
+  // The real flow must be untouched until Apply is pressed.
+  checks.flowUntouchedBeforeApply =
+    JSON.parse(await page.evaluate(() => localStorage.getItem('serviceFlowState'))).items
+      .length === before;
+
+  await page.locator('.proposal-banner button', { hasText: 'Apply' }).click();
+  await page.waitForTimeout(400);
+  checks.proposalBannerCleared = (await page.locator('.proposal-banner').count()) === 0;
+
+  await page.locator('.mode-toggle button', { hasText: 'Edit' }).click();
+  await page.waitForTimeout(250);
+  checks.itemsAfterApply = await page.locator('.item-form-card').count();
+  checks.applyWorked = checks.itemsAfterApply === before + 1;
+} catch (error) {
+  checks.aiRoundTrip = false;
+  errors.push(`ai round trip: ${error.message}`);
+}
+
 await page.screenshot({ path: 'verify-desktop.png', fullPage: false });
 
 // Mobile layout check.
@@ -79,6 +116,7 @@ const failed = Object.entries(checks).filter(([key, value]) => {
   if (key === 'previewRows') return value < 1;
   if (key === 'titleSyncedToPreview') return value !== 'TEST SERVICE FLOW';
   if (key === 'titleAfterReload') return value !== 'TEST SERVICE FLOW';
+  if (key === 'aiRoundTrip') return value === false;
   return false;
 });
 
