@@ -52,6 +52,14 @@ const CASES = [
       flow.title === 'SUNDAY SERVICE' && flow.items.length === START_FLOW.items.length,
     expect: 'title changed, all 12 items preserved',
   },
+  {
+    name: 'title and date',
+    instruction:
+      'Change the service title to "THANKSGIVING SERVICE" and the service date to "NOVEMBER/30/2026".',
+    check: (flow) =>
+      flow.title === 'THANKSGIVING SERVICE' && flow.date === 'NOVEMBER/30/2026',
+    expect: 'title and date both updated (date had to be added — it started absent)',
+  },
 ];
 
 function validateShape(flow) {
