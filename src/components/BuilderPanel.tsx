@@ -80,7 +80,7 @@ export function BuilderPanel({
       </div>
 
       {mode === 'ai' ? (
-        <div className="scroll-area">{aiPanel}</div>
+        <div className="scroll-area scroll-area-fixed">{aiPanel}</div>
       ) : (
       <form id="builder-form" className="scroll-area" onSubmit={(e) => e.preventDefault()}>
         <section className="form-section">
@@ -101,7 +101,7 @@ export function BuilderPanel({
               <input
                 id="input-date"
                 type="text"
-                placeholder="e.g. FEBRUARY/15/2026"
+                placeholder="e.g. 15 FEBRUARY 2026"
                 value={flow.date ?? ''}
                 onChange={(e) => onPatch({ date: e.target.value })}
               />

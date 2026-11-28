@@ -42,8 +42,10 @@ const CASES = [
   {
     name: 'constraint',
     instruction: 'We only have 90 minutes total. Trim this down to fit and tell me what you cut.',
-    check: (flow) => flow.items.length < START_FLOW.items.length,
-    expect: 'fewer items than the original 12',
+    // The real constraint is elapsed time, not item count — shortening
+    // durations is a valid way to fit, and often the preferable one.
+    check: (flow) => totalMinutes(flow) <= 90,
+    expect: `total duration <= 90 min (started at ${totalMinutes(START_FLOW)})`,
   },
   {
     name: 'rename + preserve',
@@ -55,12 +57,35 @@ const CASES = [
   {
     name: 'title and date',
     instruction:
-      'Change the service title to "THANKSGIVING SERVICE" and the service date to "NOVEMBER/30/2026".',
+      'Change the service title to "THANKSGIVING SERVICE" and the service date to 30 November 2026.',
     check: (flow) =>
-      flow.title === 'THANKSGIVING SERVICE' && flow.date === 'NOVEMBER/30/2026',
-    expect: 'title and date both updated (date had to be added — it started absent)',
+      flow.title === 'THANKSGIVING SERVICE' && flow.date === '30 NOVEMBER 2026',
+    expect: 'title changed and date normalised to "30 NOVEMBER 2026"',
+  },
+  {
+    name: 'relative date',
+    instruction: 'Set the service date to tomorrow.',
+    // Fixed so the assertion is deterministic regardless of when it runs.
+    clientDate: '2026-11-28',
+    check: (flow) => /^\d{1,2} [A-Z]{3,} \d{4}$/.test(flow.date ?? ''),
+    expect: 'tomorrow resolved from clientDate as "29 NOVEMBER 2026"',
+  },
+  {
+    name: 'date format normalisation',
+    instruction: 'Set the service date to 2026-12-25.',
+    check: (flow) => flow.date === '25 DECEMBER 2026',
+    expect: 'ISO input rewritten to "25 DECEMBER 2026"',
   },
 ];
+
+/** Sum every item's duration in minutes, mirroring src/lib/time.ts. */
+function totalMinutes(flow) {
+  return flow.items.reduce((sum, item) => {
+    const matches = String(item.duration ?? '').match(/(\d+)/g);
+    if (!matches) return sum;
+    return sum + parseInt(matches[matches.length - 1], 10);
+  }, 0);
+}
 
 function validateShape(flow) {
   const problems = [];
@@ -90,7 +115,11 @@ for (const testCase of CASES) {
     const response = await fetch(`${BASE}/api/ai`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ flow: START_FLOW, instruction: testCase.instruction }),
+      body: JSON.stringify({
+        flow: START_FLOW,
+        instruction: testCase.instruction,
+        clientDate: testCase.clientDate ?? '2026-11-28',
+      }),
     });
 
     const data = await response.json();

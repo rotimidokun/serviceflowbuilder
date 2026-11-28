@@ -55,7 +55,7 @@ export function PreviewPanel({
   return (
     <main className={`preview-panel${hidden ? ' mobile-hidden' : ''}`}>
       {proposal && (
-        <div className="proposal-banner" role="status">
+        <div className="proposal-banner no-print" role="status">
           <span className="proposal-banner-text">
             ✨ AI proposal — not saved yet
           </span>

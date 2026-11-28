@@ -33,6 +33,16 @@ const SUGGESTIONS = [
   'Trim this to fit 2 hours and tell me what you cut',
 ];
 
+/** Today's date in the browser's timezone, as YYYY-MM-DD. */
+function localDate(): string {
+  const now = new Date();
+  return [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
 /**
  * Natural-language flow editing.
  *
@@ -80,6 +90,9 @@ export function AiChatPanel({
           flow: proposal ?? flow,
           instruction: trimmed,
           history,
+          // The server runs UTC; the volunteer's "tomorrow" means their
+          // tomorrow, so send the browser's local calendar date.
+          clientDate: localDate(),
         }),
       });
 

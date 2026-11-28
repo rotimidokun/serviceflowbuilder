@@ -21,6 +21,12 @@ interface AiRequestBody {
   flow: ServiceFlow;
   instruction: string;
   history?: ChatTurn[];
+  /**
+   * The user's local calendar date as YYYY-MM-DD, sent by the browser.
+   * Relative dates like "tomorrow" must resolve against the volunteer's
+   * day, not the server's — Vercel runs UTC.
+   */
+  clientDate?: string;
 }
 
 interface AiResponseBody {
@@ -49,7 +55,10 @@ const MAX_HISTORY_TURNS = 10;
 /** Kept under Vercel's function duration limit with headroom to spare. */
 const REQUEST_TIMEOUT_MS = 25_000;
 
-const SYSTEM_PROMPT = `You are the AI assistant inside "The Brooks Service Flow Builder", a tool a church team uses to plan order-of-service documents.
+function buildSystemPrompt(todayLabel: string): string {
+  return `You are the AI assistant inside "The Brooks Service Flow Builder", a tool a church team uses to plan order-of-service documents.
+
+Today's date is ${todayLabel}. Use it to resolve relative dates such as "tomorrow", "next Sunday" or "this week". You have no other clock, so never guess at today's date.
 
 You receive the current service flow as JSON plus a natural-language instruction from a volunteer.
 
@@ -74,12 +83,42 @@ Flow schema:
 Rules:
 - Always return the COMPLETE flow, never a partial diff or a list of changes.
 - Preserve title, date, startTime and templateKey unless the instruction says to change them.
+- Do NOT add, remove or rename any field the instruction did not mention — not even a helpful one. Setting a field that is currently absent is fine when the instruction asks for it.
 - "duration" is a human-readable string such as "25 Min". Use an empty string for an item with no duration.
 - NEVER compute clock times. The app derives them from startTime and each duration.
+- The "date" field is printed on a church document. ALWAYS write it as DAY MONTH YEAR in uppercase words, e.g. "16 FEBRUARY 2026". Never ISO form such as "2026-02-16", never slashes, never a comma. Normalise it to this format even if the instruction or the existing flow uses a different style.
 - Keep "owner" as a short name or initials, or an empty string.
 - In "message": state what changed, flag assumptions (especially who owns which item), and offer a reversal if you removed something.
 - If the instruction is ambiguous, make a reasonable choice and explain it in "message" rather than refusing.
 - Keep "message" under 90 words. Write in plain, friendly English.`;
+}
+
+/**
+ * Resolve "today" for the prompt, preferring the browser's local date.
+ * Falls back to the server clock if the client sends nothing usable.
+ */
+function formatToday(clientDate: string | undefined): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(clientDate ?? '');
+  const date = match
+    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    : new Date();
+
+  if (Number.isNaN(date.getTime())) return formatToday(undefined);
+
+  const human = date.toLocaleDateString('en-US', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+  const iso = [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+
+  return `${human} (${iso})`;
+}
 
 function isFlowLike(value: unknown): value is ServiceFlow {
   if (typeof value !== 'object' || value === null) return false;
@@ -265,7 +304,7 @@ export default async function handler(req: AiRequest, res: AiResponse): Promise<
     : [];
 
   const messages = [
-    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'system', content: buildSystemPrompt(formatToday(body.clientDate)) },
     ...history,
     { role: 'user', content: buildUserPrompt(sanitizeFlow(body.flow), instruction) },
   ];
