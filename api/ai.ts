@@ -52,8 +52,16 @@ interface AiRequest {
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const MAX_INSTRUCTION_LENGTH = 2000;
 const MAX_HISTORY_TURNS = 10;
-/** Kept under Vercel's function duration limit with headroom to spare. */
-const REQUEST_TIMEOUT_MS = 25_000;
+
+/**
+ * Vercel function duration budget. Observed latency runs 2-5s normally but
+ * has spiked to 25s on heavier instructions, so we need real headroom —
+ * otherwise the platform kills the function mid-response.
+ */
+export const maxDuration = 60;
+
+/** Client-side abort, kept below maxDuration so we fail with our own message. */
+const REQUEST_TIMEOUT_MS = 50_000;
 
 function buildSystemPrompt(todayLabel: string): string {
   return `You are the AI assistant inside "The Brooks Service Flow Builder", a tool a church team uses to plan order-of-service documents.

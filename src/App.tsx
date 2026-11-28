@@ -1,7 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { ExportHistory, FlowItem, MobileTab, ServiceFlow, SidebarMode } from './types';
+import type {
+  ChatTurn,
+  ExportHistory,
+  FlowItem,
+  MobileTab,
+  ServiceFlow,
+  SidebarMode,
+} from './types';
 import { cloneTemplate, DEFAULT_TEMPLATE_KEY } from './data/templates';
-import { loadFlow, loadHistory, saveFlow, saveToHistory } from './lib/storage';
+import {
+  loadChat,
+  loadFlow,
+  loadHistory,
+  saveChat,
+  saveFlow,
+  saveToHistory,
+} from './lib/storage';
 import { BuilderPanel } from './components/BuilderPanel';
 import { PreviewPanel } from './components/PreviewPanel';
 import { AiChatPanel } from './components/AiChatPanel';
@@ -23,11 +37,22 @@ export default function App() {
   const [mode, setMode] = useState<SidebarMode>('builder');
   /** Staged AI result. Rendered in the preview until applied or discarded. */
   const [proposal, setProposal] = useState<ServiceFlow | null>(null);
+  /**
+   * AI conversation. Lives here rather than inside AiChatPanel because that
+   * panel unmounts on every switch to Edit mode, which would wipe it.
+   */
+  const [chatTurns, setChatTurns] = useState<ChatTurn[]>(loadChat);
+  /** Half-typed AI message, kept here so tab switches cannot discard it. */
+  const [chatDraft, setChatDraft] = useState('');
 
   // Persist on every change, matching the original app's behaviour.
   useEffect(() => {
     saveFlow(flow);
   }, [flow]);
+
+  useEffect(() => {
+    saveChat(chatTurns);
+  }, [chatTurns]);
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth <= 768);
@@ -89,12 +114,10 @@ export default function App() {
     window.print();
   }, [flow]);
 
-  const handleModeChange = useCallback((next: SidebarMode) => {
-    setMode(next);
-    // Leaving AI mode abandons any staged proposal rather than leaving it
-    // on screen while the user hand-edits a different flow.
-    if (next === 'builder') setProposal(null);
-  }, []);
+  // The staged proposal deliberately survives a mode switch. The preview
+  // banner carries its own Apply/Discard controls, so the user can hop into
+  // Edit mode and still commit or throw the AI result away afterwards.
+  const handleModeChange = useCallback((next: SidebarMode) => setMode(next), []);
 
   const handleApplyProposal = useCallback(() => {
     setProposal((staged) => {
@@ -129,6 +152,10 @@ export default function App() {
           <AiChatPanel
             flow={flow}
             proposal={proposal}
+            turns={chatTurns}
+            onTurnsChange={setChatTurns}
+            draft={chatDraft}
+            onDraftChange={setChatDraft}
             onPropose={setProposal}
             onApply={handleApplyProposal}
             onDiscard={handleDiscardProposal}

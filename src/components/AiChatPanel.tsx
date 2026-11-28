@@ -1,10 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ServiceFlow } from '../types';
-
-interface ChatTurn {
-  role: 'user' | 'assistant';
-  content: string;
-}
+import type { ChatTurn, ServiceFlow } from '../types';
 
 interface AiApiResponse {
   flow?: ServiceFlow;
@@ -19,6 +14,16 @@ interface AiChatPanelProps {
   flow: ServiceFlow;
   /** Non-null when an unapplied AI proposal is showing in the preview. */
   proposal: ServiceFlow | null;
+  /**
+   * Conversation history. Owned by App, not this component — the panel is
+   * unmounted whenever the user switches to Edit mode, so local state would
+   * be destroyed and the history lost on every tab switch.
+   */
+  turns: ChatTurn[];
+  onTurnsChange: (turns: ChatTurn[]) => void;
+  /** Half-typed message. Also owned by App so it survives a mode switch. */
+  draft: string;
+  onDraftChange: (draft: string) => void;
   /** Stage an AI-returned flow for review in the preview panel. */
   onPropose: (flow: ServiceFlow) => void;
   /** Commit the staged proposal into the real flow. */
@@ -53,12 +58,14 @@ function localDate(): string {
 export function AiChatPanel({
   flow,
   proposal,
+  turns,
+  onTurnsChange,
+  draft,
+  onDraftChange,
   onPropose,
   onApply,
   onDiscard,
 }: AiChatPanelProps) {
-  const [turns, setTurns] = useState<ChatTurn[]>([]);
-  const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastLatency, setLastLatency] = useState<number | null>(null);
@@ -74,11 +81,12 @@ export function AiChatPanel({
     if (!trimmed || loading) return;
 
     setError(null);
-    setInput('');
+    onDraftChange('');
     setLoading(true);
 
     const history = turns.slice(-10);
-    setTurns((prev) => [...prev, { role: 'user', content: trimmed }]);
+    const withUser: ChatTurn[] = [...turns, { role: 'user', content: trimmed }];
+    onTurnsChange(withUser);
 
     try {
       const response = await fetch('/api/ai', {
@@ -104,8 +112,8 @@ export function AiChatPanel({
 
       if (data.latencyMs) setLastLatency(data.latencyMs);
 
-      setTurns((prev) => [
-        ...prev,
+      onTurnsChange([
+        ...withUser,
         { role: 'assistant', content: data.message ?? 'Here is the updated flow.' },
       ]);
 
@@ -114,8 +122,8 @@ export function AiChatPanel({
       const message = err instanceof Error ? err.message : 'Something went wrong.';
       setError(message);
       // Roll back the optimistic user turn so the history stays truthful.
-      setTurns((prev) => prev.slice(0, -1));
-      setInput(trimmed);
+      onTurnsChange(turns);
+      onDraftChange(trimmed);
     } finally {
       setLoading(false);
     }
@@ -186,24 +194,18 @@ export function AiChatPanel({
         className="ai-composer"
         onSubmit={(e) => {
           e.preventDefault();
-          void send(input);
+          void send(draft);
         }}
       >
         <textarea
           className="ai-input"
           rows={3}
-          value={input}
+          value={draft}
           placeholder="e.g. Put a 10 minute announcement after the offering and give it to PJ"
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              void send(input);
-            }
-          }}
+          onChange={(e) => onDraftChange(e.target.value)}
           disabled={loading}
         />
-        <button type="submit" className="btn primary" disabled={loading || !input.trim()}>
+        <button type="submit" className="btn primary" disabled={loading || !draft.trim()}>
           {loading ? 'Thinking…' : 'Send'}
         </button>
       </form>

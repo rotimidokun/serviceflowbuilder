@@ -58,3 +58,9 @@ export type MobileTab = 'builder' | 'preview';
 
 /** Which mode the builder sidebar is in: hand-editing or AI chat. */
 export type SidebarMode = 'builder' | 'ai';
+
+/** One message in the AI chat. */
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
