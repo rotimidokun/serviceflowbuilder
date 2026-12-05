@@ -134,8 +134,8 @@ checks.tabletPortraitSendReachable = await page.evaluate(async () => {
 });
 await page.screenshot({ path: 'verify-tablet-portrait.png', fullPage: false });
 
-// Landscape is 1333px wide, so it only matches via the touch (pointer: coarse)
-// clause. Playwright's hasTouch/isMobile emulation supplies that signal.
+// Landscape (1333px) must KEEP the desktop side-by-side layout, with the
+// A4 document fully inside the preview panel (the original overlap bug).
 const tabletCtx = await browser.newContext({
   viewport: { width: 1333, height: 800 },
   hasTouch: true,
@@ -143,11 +143,18 @@ const tabletCtx = await browser.newContext({
 });
 const tabletPage = await tabletCtx.newPage();
 await tabletPage.goto(url, { waitUntil: 'networkidle' });
-checks.tabletLandscapeCoarsePointer = await tabletPage.evaluate(
-  () => window.matchMedia('(max-width: 1440px) and (pointer: coarse)').matches,
-);
-checks.tabletLandscapeTabBar = await tabletPage.locator('.mobile-tab-bar').isVisible();
-checks.tabletLandscapeSinglePanel = (await visiblePanelCount(tabletPage)) === 1;
+checks.tabletLandscapeTabBarHidden = !(await tabletPage.locator('.mobile-tab-bar').isVisible());
+checks.tabletLandscapeBothPanels = (await visiblePanelCount(tabletPage)) === 2;
+checks.tabletLandscapeNoOverlap = await tabletPage.evaluate(() => {
+  const builder = document.querySelector('.builder-panel').getBoundingClientRect();
+  const preview = document.querySelector('.preview-panel').getBoundingClientRect();
+  return builder.right <= preview.left + 1;
+});
+checks.tabletLandscapeDocFits = await tabletPage.evaluate(() => {
+  const doc = document.querySelector('.document-page').getBoundingClientRect();
+  const preview = document.querySelector('.preview-panel').getBoundingClientRect();
+  return doc.right <= preview.right + 1 && doc.left >= preview.left - 1;
+});
 await tabletPage.screenshot({ path: 'verify-tablet-landscape.png', fullPage: false });
 await tabletCtx.close();
 

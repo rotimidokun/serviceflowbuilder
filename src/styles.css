@@ -373,13 +373,12 @@ td {
 }
 
 /* Responsive - Tablet & Mobile.
-   Two conditions, mirrored exactly by MOBILE_QUERY in App.tsx:
-   - any screen up to 1024px (phones, narrow windows), OR
-   - a touch-primary device up to 1440px wide, so tablets get the stacked
-     tabbed view in BOTH orientations (Xiaomi Tab 7 is 800px portrait,
-     1333px landscape) instead of the side-by-side desktop layout that
-     overlapped the builder and preview and hid the AI Send button. */
-@media (max-width: 1024px), (max-width: 1440px) and (pointer: coarse) {
+   Mirrored exactly by MOBILE_QUERY in App.tsx. 1024px covers phones,
+   narrow windows AND tablet PORTRAIT (Xiaomi Tab 7 portrait is 800px),
+   which previously fell through the old 768px gap into the desktop
+   layout and overlapped the builder and preview. Tablet LANDSCAPE
+   (1333px) stays on the desktop side-by-side layout on purpose. */
+@media (max-width: 1024px) {
     body {
         height: auto;
         overflow: auto;

@@ -33,13 +33,13 @@ function createInitialFlow(): ServiceFlow {
  * Stacked "mobile" layout condition. MUST stay in sync with the media query
  * at the top of the responsive block in src/styles.css:
  *
- *   @media (max-width: 1024px), (max-width: 1440px) and (pointer: coarse)
+ *   @media (max-width: 1024px)
  *
- * The second clause gives touch tablets the tabbed view in both orientations
- * (Xiaomi Tab 7: 800px portrait, 1333px landscape) while wide desktop
- * windows keep the side-by-side builder + preview layout.
+ * 1024px covers phones, narrow windows and tablet PORTRAIT (Xiaomi Tab 7
+ * portrait is 800px). Tablet LANDSCAPE (1333px) keeps the side-by-side
+ * desktop layout.
  */
-const MOBILE_QUERY = '(max-width: 1024px), (max-width: 1440px) and (pointer: coarse)';
+const MOBILE_QUERY = '(max-width: 1024px)';
 
 export default function App() {
   const [flow, setFlow] = useState<ServiceFlow>(createInitialFlow);
