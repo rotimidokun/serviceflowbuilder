@@ -99,6 +99,58 @@ checks.previewVisibleOnMobile = await page.locator('.preview-panel').isVisible()
 checks.builderHiddenOnMobile = !(await page.locator('.builder-panel').isVisible());
 await page.screenshot({ path: 'verify-mobile.png', fullPage: false });
 
+// --- Tablet checks (Xiaomi Tab 7: 800x1333 portrait, 1333x800 landscape) ---
+// Portrait is <=1024px, so it matches the first clause of MOBILE_QUERY.
+async function visiblePanelCount(target) {
+  return target.evaluate(() => {
+    const visible = (sel) => {
+      const el = document.querySelector(sel);
+      return Boolean(el) && el.getBoundingClientRect().width > 0;
+    };
+    return [visible('.builder-panel'), visible('.preview-panel')].filter(Boolean).length;
+  });
+}
+
+await page.setViewportSize({ width: 800, height: 1333 });
+await page.waitForTimeout(300);
+checks.tabletPortraitTabBar = await page.locator('.mobile-tab-bar').isVisible();
+checks.tabletPortraitSinglePanel = (await visiblePanelCount(page)) === 1;
+checks.tabletPortraitBodyScrolls = await page.evaluate(
+  () => getComputedStyle(document.body).overflow === 'auto',
+);
+
+// The AI Send button must be reachable by scrolling (the original bug).
+await page.locator('.mobile-tab-bar button', { hasText: 'Builder' }).click();
+await page.waitForTimeout(200);
+await page.locator('.mode-toggle button', { hasText: 'Ask AI' }).click();
+await page.waitForTimeout(250);
+checks.tabletPortraitSendReachable = await page.evaluate(async () => {
+  const btn = document.querySelector('.ai-composer button[type="submit"]');
+  if (!btn) return false;
+  btn.scrollIntoView({ block: 'center' });
+  await new Promise((r) => setTimeout(r, 150));
+  const rect = btn.getBoundingClientRect();
+  return rect.width > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight;
+});
+await page.screenshot({ path: 'verify-tablet-portrait.png', fullPage: false });
+
+// Landscape is 1333px wide, so it only matches via the touch (pointer: coarse)
+// clause. Playwright's hasTouch/isMobile emulation supplies that signal.
+const tabletCtx = await browser.newContext({
+  viewport: { width: 1333, height: 800 },
+  hasTouch: true,
+  isMobile: true,
+});
+const tabletPage = await tabletCtx.newPage();
+await tabletPage.goto(url, { waitUntil: 'networkidle' });
+checks.tabletLandscapeCoarsePointer = await tabletPage.evaluate(
+  () => window.matchMedia('(max-width: 1440px) and (pointer: coarse)').matches,
+);
+checks.tabletLandscapeTabBar = await tabletPage.locator('.mobile-tab-bar').isVisible();
+checks.tabletLandscapeSinglePanel = (await visiblePanelCount(tabletPage)) === 1;
+await tabletPage.screenshot({ path: 'verify-tablet-landscape.png', fullPage: false });
+await tabletCtx.close();
+
 await browser.close();
 
 console.log('--- CHECKS ---');

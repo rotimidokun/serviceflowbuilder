@@ -29,11 +29,23 @@ function createInitialFlow(): ServiceFlow {
   return { ...flow, templateKey: DEFAULT_TEMPLATE_KEY };
 }
 
+/**
+ * Stacked "mobile" layout condition. MUST stay in sync with the media query
+ * at the top of the responsive block in src/styles.css:
+ *
+ *   @media (max-width: 1024px), (max-width: 1440px) and (pointer: coarse)
+ *
+ * The second clause gives touch tablets the tabbed view in both orientations
+ * (Xiaomi Tab 7: 800px portrait, 1333px landscape) while wide desktop
+ * windows keep the side-by-side builder + preview layout.
+ */
+const MOBILE_QUERY = '(max-width: 1024px), (max-width: 1440px) and (pointer: coarse)';
+
 export default function App() {
   const [flow, setFlow] = useState<ServiceFlow>(createInitialFlow);
   const [history, setHistory] = useState<ExportHistory>(loadHistory);
   const [mobileTab, setMobileTab] = useState<MobileTab>('builder');
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 768);
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches);
   const [mode, setMode] = useState<SidebarMode>('builder');
   /** Staged AI result. Rendered in the preview until applied or discarded. */
   const [proposal, setProposal] = useState<ServiceFlow | null>(null);
@@ -54,10 +66,14 @@ export default function App() {
     saveChat(chatTurns);
   }, [chatTurns]);
 
+  // React to breakpoint flips (rotation, window resize, docking) via the
+  // media query itself rather than raw width, so CSS and JS never disagree.
   useEffect(() => {
-    const onResize = () => setIsMobile(window.innerWidth <= 768);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    const mql = window.matchMedia(MOBILE_QUERY);
+    const onChange = () => setIsMobile(mql.matches);
+    onChange();
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
   }, []);
 
   const patchFlow = useCallback((patch: Partial<ServiceFlow>) => {

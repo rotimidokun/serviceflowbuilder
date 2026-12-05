@@ -372,8 +372,14 @@ td {
     color: white;
 }
 
-/* Responsive - Tablet & Mobile */
-@media (max-width: 768px) {
+/* Responsive - Tablet & Mobile.
+   Two conditions, mirrored exactly by MOBILE_QUERY in App.tsx:
+   - any screen up to 1024px (phones, narrow windows), OR
+   - a touch-primary device up to 1440px wide, so tablets get the stacked
+     tabbed view in BOTH orientations (Xiaomi Tab 7 is 800px portrait,
+     1333px landscape) instead of the side-by-side desktop layout that
+     overlapped the builder and preview and hid the AI Send button. */
+@media (max-width: 1024px), (max-width: 1440px) and (pointer: coarse) {
     body {
         height: auto;
         overflow: auto;
@@ -454,6 +460,23 @@ td {
 
     .proposal-banner {
         flex-wrap: wrap;
+    }
+
+    /* The stacked view scrolls as one page, so the AI chat must not clip
+       its own composer. Without this, .scroll-area-fixed (declared later,
+       same specificity) keeps overflow: hidden and the Send button can end
+       up unreachable below the fold, especially when the keyboard is open. */
+    .scroll-area-fixed {
+        overflow: visible;
+        display: block;
+    }
+
+    .scroll-area-fixed .ai-panel {
+        min-height: auto;
+    }
+
+    .ai-messages {
+        overflow-y: visible;
     }
 }
 
