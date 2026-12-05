@@ -87,6 +87,49 @@ try {
   errors.push(`ai round trip: ${error.message}`);
 }
 
+// --- AI sidebar scrolls as a whole, with Send docked at the bottom ---
+try {
+  await page.evaluate(() => {
+    const longChat = Array.from({ length: 30 }, (_, i) => ({
+      role: i % 2 === 0 ? 'user' : 'assistant',
+      content: `Turn ${i}: Please adjust the offering slot and keep the service under 90 minutes.`,
+    }));
+    localStorage.setItem('serviceAiChatHistory', JSON.stringify(longChat));
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('.mode-toggle button', { hasText: 'Ask AI' }).click();
+  await page.waitForTimeout(300);
+
+  checks.aiSidebarScrollable = await page.evaluate(() => {
+    const el = document.querySelector('.scroll-area-fixed');
+    return (
+      getComputedStyle(el).overflowY === 'auto' &&
+      el.scrollHeight > el.clientHeight + 10
+    );
+  });
+
+  const sidebarBox = await page.locator('.scroll-area-fixed').boundingBox();
+  await page.mouse.move(
+    sidebarBox.x + sidebarBox.width / 2,
+    sidebarBox.y + sidebarBox.height / 2,
+  );
+  await page.mouse.wheel(0, 800);
+  await page.waitForTimeout(250);
+
+  checks.aiSidebarScrolled = await page.evaluate(
+    () => document.querySelector('.scroll-area-fixed').scrollTop > 0,
+  );
+  // The docked composer must remain on screen after scrolling.
+  checks.aiSendDockedVisible = await page.evaluate(() => {
+    const btn = document.querySelector('.ai-composer button[type="submit"]');
+    const r = btn.getBoundingClientRect();
+    return r.width > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+  });
+} catch (error) {
+  checks.aiSidebarScroll = false;
+  errors.push(`ai sidebar scroll: ${error.message}`);
+}
+
 await page.screenshot({ path: 'verify-desktop.png', fullPage: false });
 
 // Mobile layout check.

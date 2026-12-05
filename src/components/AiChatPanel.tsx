@@ -73,7 +73,11 @@ export function AiChatPanel({
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    // The whole sidebar (.scroll-area-fixed) is the scroll container now,
+    // so follow the conversation by scrolling that, not the message list.
+    const scroller = el.closest('.scroll-area-fixed') ?? el;
+    scroller.scrollTop = scroller.scrollHeight;
   }, [turns, loading, error]);
 
   async function send(instruction: string) {
@@ -190,29 +194,32 @@ export function AiChatPanel({
         </div>
       )}
 
-      <form
-        className="ai-composer"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send(draft);
-        }}
-      >
-        <textarea
-          className="ai-input"
-          rows={3}
-          value={draft}
-          placeholder="e.g. Put a 10 minute announcement after the offering and give it to PJ"
-          onChange={(e) => onDraftChange(e.target.value)}
-          disabled={loading}
-        />
-        <button type="submit" className="btn primary" disabled={loading || !draft.trim()}>
-          {loading ? 'Thinking…' : 'Send'}
-        </button>
-      </form>
+      {/* Docked so Send stays on screen while the sidebar scrolls. */}
+      <div className="ai-composer-dock">
+        <form
+          className="ai-composer"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send(draft);
+          }}
+        >
+          <textarea
+            className="ai-input"
+            rows={3}
+            value={draft}
+            placeholder="e.g. Put a 10 minute announcement after the offering and give it to PJ"
+            onChange={(e) => onDraftChange(e.target.value)}
+            disabled={loading}
+          />
+          <button type="submit" className="btn primary" disabled={loading || !draft.trim()}>
+            {loading ? 'Thinking…' : 'Send'}
+          </button>
+        </form>
 
-      <div className="ai-meta">
-        {lastLatency !== null && <span>{(lastLatency / 1000).toFixed(1)}s last response</span>}
-        <span>Changes are not saved until you apply them.</span>
+        <div className="ai-meta">
+          {lastLatency !== null && <span>{(lastLatency / 1000).toFixed(1)}s last response</span>}
+          <span>Changes are not saved until you apply them.</span>
+        </div>
       </div>
     </section>
   );

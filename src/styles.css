@@ -460,23 +460,6 @@ td {
     .proposal-banner {
         flex-wrap: wrap;
     }
-
-    /* The stacked view scrolls as one page, so the AI chat must not clip
-       its own composer. Without this, .scroll-area-fixed (declared later,
-       same specificity) keeps overflow: hidden and the Send button can end
-       up unreachable below the fold, especially when the keyboard is open. */
-    .scroll-area-fixed {
-        overflow: visible;
-        display: block;
-    }
-
-    .scroll-area-fixed .ai-panel {
-        min-height: auto;
-    }
-
-    .ai-messages {
-        overflow-y: visible;
-    }
 }
 
 /* ===== Phase 2: AI flow editing ===== */
@@ -523,18 +506,16 @@ td {
     min-height: 100%;
 }
 
-/* AI mode fills the sidebar exactly, so only the message list scrolls.
-   Without this the outer scroll area and the message list both scroll and
-   end up clipping the composer and the meta line. */
+/* AI mode: the whole sidebar scrolls as one column, exactly like the
+   preview panel, instead of clipping everything outside the message list.
+   The composer is docked (sticky) so Send never scrolls out of reach. */
 .scroll-area-fixed {
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
 }
 
 .scroll-area-fixed .ai-panel {
-    min-height: 0;
-    flex: 1 1 auto;
+    min-height: 100%;
 }
 
 .ai-intro h3 {
@@ -556,8 +537,9 @@ td {
     flex-direction: column;
     gap: 0.75rem;
     flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
+    /* Visible: the sidebar itself scrolls, so messages flow into the
+       single column instead of creating a second nested scrollbar. */
+    overflow-y: visible;
 }
 
 .ai-empty-title {
@@ -695,6 +677,21 @@ td {
     flex-wrap: wrap;
     font-size: 0.7rem;
     color: var(--text-muted);
+}
+
+/* Composer dock: sticks to the bottom of the scrolling sidebar so the
+   Send button stays visible while the conversation scrolls behind it. */
+.ai-composer-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border);
+    padding-top: 0.75rem;
 }
 
 /* Banner shown above the preview while an AI proposal is pending */
