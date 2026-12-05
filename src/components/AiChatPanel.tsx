@@ -72,12 +72,10 @@ export function AiChatPanel({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // The message list is the scroll container; the header, mode toggle
+    // and composer stay fixed around it.
     const el = scrollRef.current;
-    if (!el) return;
-    // The whole sidebar (.scroll-area-fixed) is the scroll container now,
-    // so follow the conversation by scrolling that, not the message list.
-    const scroller = el.closest('.scroll-area-fixed') ?? el;
-    scroller.scrollTop = scroller.scrollHeight;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [turns, loading, error]);
 
   async function send(instruction: string) {

@@ -100,30 +100,33 @@ try {
   await page.locator('.mode-toggle button', { hasText: 'Ask AI' }).click();
   await page.waitForTimeout(300);
 
-  checks.aiSidebarScrollable = await page.evaluate(() => {
-    const el = document.querySelector('.scroll-area-fixed');
+  // The message list is the scroll container; header/toggle/composer are fixed.
+  checks.aiMessagesScrollable = await page.evaluate(() => {
+    const el = document.querySelector('.ai-messages');
     return (
       getComputedStyle(el).overflowY === 'auto' &&
       el.scrollHeight > el.clientHeight + 10
     );
   });
 
-  const sidebarBox = await page.locator('.scroll-area-fixed').boundingBox();
+  const messagesBox = await page.locator('.ai-messages').boundingBox();
   await page.mouse.move(
-    sidebarBox.x + sidebarBox.width / 2,
-    sidebarBox.y + sidebarBox.height / 2,
+    messagesBox.x + messagesBox.width / 2,
+    messagesBox.y + messagesBox.height / 2,
   );
   await page.mouse.wheel(0, 800);
   await page.waitForTimeout(250);
 
-  checks.aiSidebarScrolled = await page.evaluate(
-    () => document.querySelector('.scroll-area-fixed').scrollTop > 0,
+  checks.aiMessagesScrolled = await page.evaluate(
+    () => document.querySelector('.ai-messages').scrollTop > 0,
   );
-  // The docked composer must remain on screen after scrolling.
-  checks.aiSendDockedVisible = await page.evaluate(() => {
+  // Header and docked composer must remain on screen after scrolling.
+  checks.aiChromeFixed = await page.evaluate(() => {
+    const header = document.querySelector('.panel-header').getBoundingClientRect();
     const btn = document.querySelector('.ai-composer button[type="submit"]');
     const r = btn.getBoundingClientRect();
-    return r.width > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+    const inView = (x) => x.top >= 0 && x.bottom <= window.innerHeight && x.height > 0;
+    return inView(header) && inView(r);
   });
 } catch (error) {
   checks.aiSidebarScroll = false;
@@ -174,6 +177,15 @@ checks.tabletPortraitSendReachable = await page.evaluate(async () => {
   await new Promise((r) => setTimeout(r, 150));
   const rect = btn.getBoundingClientRect();
   return rect.width > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight;
+});
+// The "Flow Builder" header must stay pinned while the chat scrolls —
+// it used to scroll off the top of the page in portrait.
+checks.tabletPortraitHeaderPinned = await page.evaluate(async () => {
+  const msgs = document.querySelector('.ai-messages');
+  msgs.scrollTop = msgs.scrollHeight;
+  await new Promise((r) => setTimeout(r, 150));
+  const header = document.querySelector('.panel-header').getBoundingClientRect();
+  return header.top >= 0 && header.bottom <= window.innerHeight && header.height > 0;
 });
 await page.screenshot({ path: 'verify-tablet-portrait.png', fullPage: false });
 

@@ -399,6 +399,12 @@ td {
         width: 100%;
         border-right: none;
         border-bottom: 1px solid var(--border);
+        /* Viewport-height column (tab bar takes the last 4rem): the header
+           and mode toggle stay pinned and only the form / AI conversation
+           scrolls, exactly like on desktop. Without this the whole page
+           scrolls and the "Flow Builder" header disappears off the top. */
+        height: calc(100vh - 4rem);
+        height: calc(100dvh - 4rem);
     }
 
     .builder-panel.mobile-hidden {
@@ -506,16 +512,17 @@ td {
     min-height: 100%;
 }
 
-/* AI mode: the whole sidebar scrolls as one column, exactly like the
-   preview panel, instead of clipping everything outside the message list.
-   The composer is docked (sticky) so Send never scrolls out of reach. */
+/* AI mode: the header and mode toggle stay fixed; only the conversation
+   column (.ai-messages) scrolls, with the composer docked beneath it. */
 .scroll-area-fixed {
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
 }
 
 .scroll-area-fixed .ai-panel {
-    min-height: 100%;
+    min-height: 0;
+    flex: 1 1 auto;
 }
 
 .ai-intro h3 {
@@ -537,9 +544,8 @@ td {
     flex-direction: column;
     gap: 0.75rem;
     flex: 1 1 auto;
-    /* Visible: the sidebar itself scrolls, so messages flow into the
-       single column instead of creating a second nested scrollbar. */
-    overflow-y: visible;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .ai-empty-title {
@@ -679,13 +685,10 @@ td {
     color: var(--text-muted);
 }
 
-/* Composer dock: sticks to the bottom of the scrolling sidebar so the
-   Send button stays visible while the conversation scrolls behind it. */
+/* Composer dock: pinned at the bottom of the AI panel (the message list
+   above it is what scrolls), so Send is always visible. */
 .ai-composer-dock {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    margin-top: auto;
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
